@@ -10,7 +10,8 @@ from sqlalchemy.orm import sessionmaker, Session
 
 app = FastAPI(title="MediConnect - Auth Service", version="1.0.0")
 
-DATABASE_URL = "postgresql+psycopg2://mediconnect:mediconnect123@localhost:5432/mediconnect_db"
+import os
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+psycopg2://mediconnect:mediconnect123@localhost:5432/mediconnect_db")
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()

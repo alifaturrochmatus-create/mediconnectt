@@ -9,7 +9,8 @@ import uuid
 
 app = FastAPI(title='MediConnect - E-Medical Record M1', version='1.0.0')
 
-DATABASE_URL = 'postgresql+psycopg2://mediconnect:mediconnect123@localhost:5432/mediconnect_db'
+import os
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+psycopg2://mediconnect:mediconnect123@localhost:5432/mediconnect_db")
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()

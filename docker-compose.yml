@@ -1,9 +1,8 @@
 version: '3.8'
 
 services:
-  postgres:
+  db:
     image: postgres:15
-    container_name: mediconnect-db
     environment:
       POSTGRES_USER: mediconnect
       POSTGRES_PASSWORD: mediconnect123
@@ -14,46 +13,45 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
   redis:
-    image: redis:7-alpine
-    container_name: mediconnect-redis
+    image: redis:7
     ports:
       - "6379:6379"
 
   m4-auth:
     build: ./services/m4-auth-security
-    container_name: mediconnect-m4-auth
     ports:
-      - "8004:8004"
+      - "8004:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://mediconnect:mediconnect123@db:5432/mediconnect_db
     depends_on:
-      - postgres
-    command: uvicorn main:app --host 0.0.0.0 --port 8004
+      - db
 
   m1-medical-record:
     build: ./services/m1-medical-record
-    container_name: mediconnect-m1-rme
     ports:
-      - "8001:8001"
+      - "8001:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://mediconnect:mediconnect123@db:5432/mediconnect_db
     depends_on:
-      - postgres
-    command: uvicorn main:app --host 0.0.0.0 --port 8001
+      - db
 
   m2-teleconsultation:
     build: ./services/m2-teleconsultation
-    container_name: mediconnect-m2-telco
     ports:
-      - "8002:8002"
+      - "8002:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://mediconnect:mediconnect123@db:5432/mediconnect_db
     depends_on:
-      - postgres
-    command: uvicorn main:app --host 0.0.0.0 --port 8002
+      - db
 
   m3-prescription:
     build: ./services/m3-prescription
-    container_name: mediconnect-m3-resep
     ports:
-      - "8003:8003"
+      - "8003:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://mediconnect:mediconnect123@db:5432/mediconnect_db
     depends_on:
-      - postgres
-    command: uvicorn main:app --host 0.0.0.0 --port 8003
+      - db
 
 volumes:
   postgres_data:
