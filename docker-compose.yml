@@ -19,5 +19,41 @@ services:
     ports:
       - "6379:6379"
 
+  m4-auth:
+    build: ./services/m4-auth-security
+    container_name: mediconnect-m4-auth
+    ports:
+      - "8004:8004"
+    depends_on:
+      - postgres
+    command: uvicorn main:app --host 0.0.0.0 --port 8004
+
+  m1-medical-record:
+    build: ./services/m1-medical-record
+    container_name: mediconnect-m1-rme
+    ports:
+      - "8001:8001"
+    depends_on:
+      - postgres
+    command: uvicorn main:app --host 0.0.0.0 --port 8001
+
+  m2-teleconsultation:
+    build: ./services/m2-teleconsultation
+    container_name: mediconnect-m2-telco
+    ports:
+      - "8002:8002"
+    depends_on:
+      - postgres
+    command: uvicorn main:app --host 0.0.0.0 --port 8002
+
+  m3-prescription:
+    build: ./services/m3-prescription
+    container_name: mediconnect-m3-resep
+    ports:
+      - "8003:8003"
+    depends_on:
+      - postgres
+    command: uvicorn main:app --host 0.0.0.0 --port 8003
+
 volumes:
   postgres_data:
