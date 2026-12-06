@@ -1,0 +1,399 @@
+import React, { useState } from 'react';
+import { Activity, HeartPulse, LayoutDashboard, FileText, MessageCircle, Pill, Users, ShieldCheck, LogOut, Menu, X, ArrowRight, Stethoscope, Clock3, CalendarDays, Search, Bell, Plus, LockKeyhole } from 'lucide-react';
+import { api } from './api';
+
+const roles = ['pasien', 'dokter', 'farmasi', 'admin'];
+const roleNames = { pasien: 'Pasien', dokter: 'Dokter', farmasi: 'Farmasi', admin: 'Administrator' };
+
+function Auth({ onLogin }) {
+  const [mode, setMode] = useState('login');
+  const [form, setForm] = useState({ username: '', password: '', role: 'pasien' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  async function submit(e) {
+    e.preventDefault(); setError(''); setBusy(true);
+    try {
+      const data = mode === 'login'
+        ? await api.login({ username: form.username, password: form.password })
+        : await api.register(form);
+      if (mode === 'register') { setMode('login'); setError('Akun berhasil dibuat. Silakan login.'); }
+      else {
+        const token = data.access_token || data.token;
+        if (token) localStorage.setItem('mc_token', token);
+        onLogin({ username: form.username, role: data.role || form.role });
+      }
+    } catch (err) { setError(`${err.message}. Pastikan service backend aktif.`); }
+    finally { setBusy(false); }
+  }
+  return <div className="auth-page">
+    <div className="auth-visual"><div className="brand light"><span className="brand-icon"><HeartPulse/></span><span>Medi<span>Connect</span></span></div>
+      <div className="visual-copy"><span className="eyebrow">LAYANAN KESEHATAN DIGITAL</span><h1>Kesehatan Anda,<br/><em>prioritas kami.</em></h1><p>Hubungkan pasien, dokter, dan layanan kesehatan dalam satu platform yang mudah digunakan.</p>
+      <div className="visual-stats"><div><b>24/7</b><small>Akses layanan</small></div><div><b>4</b><small>Modul terintegrasi</small></div><div><b>1</b><small>Platform kesehatan</small></div></div></div>
+      <div className="visual-orb orb-one"></div><div className="visual-orb orb-two"></div>
+    </div>
+    <div className="auth-panel"><div className="auth-card"><div className="mobile-brand brand"><span className="brand-icon"><HeartPulse/></span><span>Medi<span>Connect</span></span></div>
+      <span className="eyebrow teal">{mode === 'login' ? 'SELAMAT DATANG KEMBALI' : 'MULAI PERJALANAN SEHAT'}</span>
+      <h2>{mode === 'login' ? 'Masuk ke akun Anda' : 'Buat akun baru'}</h2><p className="muted">{mode === 'login' ? 'Masukkan detail akun untuk melanjutkan.' : 'Daftarkan akun MediConnect Anda.'}</p>
+      <form onSubmit={submit}><label>Username</label><input name="username" value={form.username} onChange={update} placeholder="Masukkan username" required/>
+        <label>Password</label><input name="password" type="password" value={form.password} onChange={update} placeholder="Masukkan password" required/>
+        {mode === 'register' && <><label>Daftar sebagai</label><select name="role" value={form.role} onChange={update}>{roles.map(r=><option value={r} key={r}>{roleNames[r]}</option>)}</select></>}
+        {error && <div className={error.includes('berhasil') ? 'notice success' : 'notice'}>{error}</div>}
+        <button className="primary full" disabled={busy}>{busy ? 'Memproses...' : mode === 'login' ? 'Masuk' : 'Daftar'} <ArrowRight size={17}/></button></form>
+      <div className="auth-switch">{mode === 'login' ? 'Belum punya akun?' : 'Sudah punya akun?'} <button onClick={()=>{setMode(mode==='login'?'register':'login');setError('')}}>{mode === 'login' ? 'Daftar sekarang' : 'Masuk'}</button></div>
+      <div className="secure-note"><LockKeyhole size={14}/> Data akun dilindungi dengan autentikasi aman</div>
+    </div></div>
+  </div>;
+}
+
+function App() {
+  const [user, setUser] = useState(null);
+  const [active, setActive] = useState('overview');
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [search, setSearch] = useState('');
+  if (!user) return <Auth onLogin={setUser}/>;
+  const nav = [
+    { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'records', label: 'Rekam Medis', icon: FileText },
+    { id: 'consult', label: 'Konsultasi', icon: MessageCircle },
+    { id: 'prescriptions', label: 'Resep Digital', icon: Pill },
+    ...(user.role === 'admin' ? [{ id: 'users', label: 'Pengguna', icon: Users }] : [])
+  ];
+  const logout = () => { localStorage.removeItem('mc_token'); setUser(null); };
+  const title = nav.find(n=>n.id===active)?.label || 'Dashboard';
+  return <div className="app-shell">
+    <aside className={`sidebar ${mobileOpen?'open':''}`}><div className="brand"><span className="brand-icon"><HeartPulse/></span><span>Medi<span>Connect</span></span><button className="mobile-close" onClick={()=>setMobileOpen(false)}><X/></button></div>
+      <div className="side-caption">MENU UTAMA</div><nav>{nav.map(item=><button key={item.id} className={active===item.id?'nav-item selected':'nav-item'} onClick={()=>{setActive(item.id);setMobileOpen(false)}}><item.icon size={19}/>{item.label}{active===item.id&&<span className="nav-dot"/>}</button>)}</nav>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Privasi terjaga</b><p>Informasi kesehatan Anda dikelola secara aman.</p></div><button className="nav-item logout" onClick={logout}><LogOut size={18}/>Keluar</button></div>
+    </aside>
+    {mobileOpen && <div className="scrim" onClick={()=>setMobileOpen(false)}/>}
+    <main className="main-area"><header className="topbar"><div className="top-left"><button className="menu-btn" onClick={()=>setMobileOpen(true)}><Menu/></button><div><div className="breadcrumb">MediConnect <span>/</span> {title}</div><h2>{title}</h2></div></div><div className="top-actions"><button className="icon-btn"><Bell size={19}/><i/></button><div className="profile"><div className="avatar">{user.username.slice(0,1).toUpperCase()}</div><div><b>{user.username}</b><small>{roleNames[user.role] || 'Pengguna'}</small></div></div></div></header>
+      <section className="content">
+        {notice && <div className="notice success">{notice}<button onClick={()=>setNotice('')}>Tutup</button></div>}
+        {active==='overview' && <><div className="welcome-banner"><div><span className="eyebrow">PUSAT LAYANAN KESEHATAN</span><h1>Halo, {user.username} 👋</h1><p>Selamat datang di MediConnect. Pantau layanan kesehatan Anda dari satu tempat.</p></div><div className="banner-art"><div className="pulse-ring"><HeartPulse size={52}/></div></div></div>
+          <div className="section-heading"><div><h3>Ringkasan layanan</h3><p className="muted">Akses cepat ke fitur MediConnect</p></div><span className="date-chip"><CalendarDays size={15}/> Layanan digital</span></div>
+          <div className="stats-grid"><div className="stat-card"><div className="stat-icon aqua"><FileText/></div><span>Rekam Medis</span><b>Terintegrasi</b><small>Riwayat kesehatan</small></div><div className="stat-card"><div className="stat-icon violet"><MessageCircle/></div><span>Konsultasi</span><b>Online</b><small>Chat dengan dokter</small></div><div className="stat-card"><div className="stat-icon orange"><Pill/></div><span>Resep Digital</span><b>Terpantau</b><small>Status resep obat</small></div><div className="stat-card"><div className="stat-icon green"><ShieldCheck/></div><span>Keamanan</span><b>JWT</b><small>Akses terautentikasi</small></div></div>
+          <div className="section-heading"><div><h3>Jelajahi layanan</h3><p className="muted">Pilih layanan yang ingin Anda buka</p></div></div><div className="service-grid">
+            <Service icon={<FileText/>} color="aqua" title="Rekam Medis Elektronik" desc="Lihat riwayat diagnosis, alergi, dan tindakan medis." onClick={()=>setActive('records')}/>
+            <Service icon={<MessageCircle/>} color="violet" title="Telekonsultasi" desc="Mulai ruang konsultasi dan kirim pesan." onClick={()=>setActive('consult')}/>
+            <Service icon={<Pill/>} color="orange" title="Resep Digital" desc="Pantau resep dan status penyerahan obat." onClick={()=>setActive('prescriptions')}/>
+          </div>
+        </>}
+        {active==='records' && <Records username={user.username} role={user.role}/>}
+        {active==='consult' && <Consult user={user} onNotice={setNotice}/>}
+        {active==='prescriptions' && <Prescriptions username={user.username}/>}
+        {active==='users' && <div className="empty-panel"><Users size={34}/><h3>Manajemen pengguna</h3><p>Modul administrasi akan ditampilkan setelah backend autentikasi tersedia.</p></div>}
+      </section>
+      <footer>© 2026 MediConnect <span>Platform layanan kesehatan digital</span></footer>
+    </main>
+  </div>;
+}
+
+function Service({icon,color,title,desc,onClick}) { return <button className="service-card" onClick={onClick}><div className={`stat-icon ${color}`}>{icon}</div><h4>{title}</h4><p>{desc}</p><span className="service-link">Buka layanan <ArrowRight size={15}/></span></button>; }
+
+function Records({username,role}) {
+  const isDoctor = role === 'dokter';
+  const [patient,setPatient] = useState(isDoctor ? '' : username);
+  const [diagnosis,setDiagnosis] = useState('');
+  const [tindakan,setTindakan] = useState('');						                             
+  const [alergi,setAlergi] = useState('');
+  const [items,setItems] = useState([]);
+  const [loading,setLoading] = useState(false);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState('');
+  const [notice,setNotice] = useState('');
+
+  async function load(target=patient) {
+    if (!target.trim()) {
+      setItems([]);
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const d = await api.records(target);
+      setItems(Array.isArray(d)?d:(d.rekam_medis||d.data||[]));
+    } catch(e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  React.useEffect(() => {
+    if (!patient.trim()) {
+      setItems([]);
+      return;
+    }
+
+    load(patient);
+    const timer = setInterval(async () => {
+      try {
+        const d = await api.records(patient);
+        setItems(Array.isArray(d)?d:(d.rekam_medis||d.data||[]));
+      } catch(e) {
+        setError(e.message);
+      }
+    },3000);
+
+    return () => clearInterval(timer);
+  },[patient]);
+
+  async function saveRecord(e) {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+
+    if (!patient.trim() || !diagnosis.trim() || !tindakan.trim()) {
+      setError('Semua kolom harus diisi.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await api.createRecord({
+  username:patient.trim(),
+  diagnosis_icd10:diagnosis.trim(),
+  tindakan:tindakan.trim(),
+  alergi:alergi.trim()
+});
+setDiagnosis('');
+setTindakan('');
+setAlergi('');
+      setNotice('Rekam medis berhasil disimpan!');
+      await load(patient);
+    } catch(e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <>
+    <div className="section-heading">
+      <div>
+        <h3>Rekam medis elektronik</h3>
+        <p className="muted">Riwayat kesehatan pasien yang tersimpan.</p>
+      </div>
+      <button className="outline-btn" onClick={()=>load(patient)}>
+        <Activity size={16}/> Muat ulang
+      </button>
+    </div>
+
+    {isDoctor && <div className="panel" style={{marginBottom:16}}>
+      <h3>Tambah Rekam Medis</h3>
+      <form onSubmit={saveRecord}>
+        <label>Username pasien</label>
+        <input value={patient} onChange={e=>setPatient(e.target.value)} placeholder="Masukkan username pasien" required/>
+        <label>Diagnosis</label>
+        <input value={diagnosis} onChange={e=>setDiagnosis(e.target.value)} placeholder="Masukkan diagnosis penyakit" required/>
+        <label>Tindakan medis</label>
+        <textarea value={tindakan} onChange={e=>setTindakan(e.target.value)} placeholder="Masukkan tindakan medis" required/>
+        <button className="primary full" type="submit" disabled={saving}>
+          {saving ? 'Menyimpan...' : 'Simpan Rekam Medis'}
+        </button>
+      </form>
+    </div>}
+
+    {notice && <div className="notice">{notice}</div>}
+    {error && <div className="notice">{error}</div>}
+
+    {loading ? <p className="muted">Memuat data...</p> :
+      items.length===0 ?
+        <Empty icon={<FileText/>} title="Belum ada rekam medis" desc="Data rekam medis akan muncul di sini setelah tersedia."/> :
+        <div className="data-list">
+          {items.map((x,i)=>(
+            <div className="data-card" key={x.id||i}>
+              <b>{x.diagnosis_icd10||x.diagnosis||'Rekam medis'}</b>
+              <p>{x.tindakan||'-'}</p>
+              <small>{x.created_at||x.waktu||''}</small>
+            </div>
+          ))}
+        </div>
+    }
+  </>;
+}
+
+function Consult({user,onNotice}) {
+  const [doctor,setDoctor]=useState('dokter');
+  const [room,setRoom]=useState('');
+  const [rooms,setRooms]=useState([]);
+  const [message,setMessage]=useState('');
+  const [history,setHistory]=useState([]);
+  const [error,setError]=useState('');
+
+  const isDoctor = user.role === 'dokter';
+
+  async function loadRooms() {
+    try {
+      const data = await api.doctorRooms(user.username);
+      setRooms(Array.isArray(data) ? data : []);
+    } catch(e) {
+      setError(e.message);
+    }
+  }
+
+  React.useEffect(() => {
+    if (isDoctor) loadRooms();
+  }, [user.username, isDoctor]);
+
+  // Perbarui daftar ruang dan pesan secara otomatis setiap 3 detik
+  React.useEffect(() => {
+    const timer = setInterval(async () => {
+      if (isDoctor) await loadRooms();
+
+      if (room) {
+        try {
+          const d = await api.chatHistory(room);
+          setHistory(d.riwayat || []);
+        } catch(e) {
+          setError(e.message);
+        }
+      }
+    }, 3000);
+
+    return () => clearInterval(timer);
+  }, [room, isDoctor, user.username]);
+
+  async function create() {
+    setError('');
+    try {
+      const d = await api.createRoom({
+        dokter_username:doctor,
+        patient_username:user.username
+      });
+      setRoom(d.room_id);
+      setHistory([]);
+      onNotice('Ruang konsultasi berhasil dibuat.');
+    } catch(e) {
+      setError(e.message);
+    }
+  }
+
+  async function openRoom(id) {
+    setRoom(id);
+    setError('');
+    try {
+      const d = await api.chatHistory(id);
+      setHistory(d.riwayat || []);
+    } catch(e) {
+      setError(e.message);
+    }
+  }
+
+  async function send(e) {
+    e.preventDefault();
+    if (!room || !message.trim()) return;
+    try {
+      await api.sendMessage({
+        room_id:room,
+        sender:user.username,
+        pesan:message
+      });
+      setMessage('');
+      const d = await api.chatHistory(room);
+      setHistory(d.riwayat || []);
+      if (isDoctor) loadRooms();
+    } catch(e) {
+      setError(e.message);
+    }
+  }
+
+  async function refresh() {
+    if (isDoctor) await loadRooms();
+    if (!room) return;
+    try {
+      const d = await api.chatHistory(room);
+      setHistory(d.riwayat || []);
+    } catch(e) {
+      setError(e.message);
+    }
+  }
+
+  return <>
+    <div className="section-heading">
+      <div>
+        <h3>Telekonsultasi</h3>
+        <p className="muted">Berkomunikasi melalui ruang konsultasi.</p>
+      </div>
+    </div>
+
+    <div className="consult-layout">
+      <div className="panel">
+        <div className="panel-title">
+          <div className="stat-icon violet"><Stethoscope/></div>
+          <div>
+            <b>{isDoctor ? 'Konsultasi masuk' : 'Ruang konsultasi'}</b>
+            <small>{isDoctor ? 'Pilih pasien untuk membuka chat' : 'Buat ruang baru untuk memulai'}</small>
+          </div>
+          {isDoctor && <button className="icon-btn" onClick={loadRooms}><Activity size={17}/></button>}
+        </div>
+
+        {isDoctor ? (
+          rooms.length ? rooms.map(r => (
+            <button
+              key={r.room_id}
+              className="data-card"
+              style={{width:'100%',textAlign:'left',marginBottom:8}}
+              onClick={() => openRoom(r.room_id)}
+            >
+              <b>Pasien: {r.patient_username}</b>
+              <p className="muted">Status: {r.status}</p>
+              <small>{r.room_id}</small>
+            </button>
+          )) : <p className="muted">Belum ada konsultasi masuk.</p>
+        ) : <>
+          <label>Username dokter</label>
+          <input value={doctor} onChange={e=>setDoctor(e.target.value)} placeholder="Username dokter"/>
+          <button className="primary full" onClick={create}>
+            Buat ruang konsultasi <ArrowRight size={16}/>
+          </button>
+        </>}
+
+        {room && <div className="room-code">
+          <small>ID RUANG AKTIF</small>
+          <b>{room}</b>
+        </div>}
+        {error && <div className="notice">{error}</div>}
+      </div>
+
+      <div className="panel chat-panel">
+        <div className="panel-title">
+          <div className="stat-icon aqua"><MessageCircle/></div>
+          <div>
+            <b>Pesan konsultasi</b>
+            <small>{room ? 'Ruang '+room.slice(0,8) : 'Pilih atau buat ruang untuk mulai chat'}</small>
+          </div>
+          <button className="icon-btn" onClick={refresh}><Activity size={17}/></button>
+        </div>
+
+        <div className="chat-history">
+          {history.length ? history.map((m,i)=>(
+            <div className={m.sender===user.username?'chat-bubble mine':'chat-bubble'} key={i}>
+              <b>{m.sender}</b>
+              <p>{m.pesan}</p>
+              <small>{m.waktu}</small>
+            </div>
+          )) : <div className="chat-empty">
+            <MessageCircle size={28}/>
+            <p>Pesan konsultasi akan tampil di sini.</p>
+          </div>}
+        </div>
+
+        <form className="chat-form" onSubmit={send}>
+          <input value={message} onChange={e=>setMessage(e.target.value)} placeholder="Tulis pesan..." disabled={!room}/>
+          <button className="primary" disabled={!room||!message.trim()}><ArrowRight/></button>
+        </form>
+      </div>
+    </div>
+  </>;
+}
+
+function Prescriptions({username}) {
+  const [items,setItems]=useState([]),[error,setError]=useState('');
+  React.useEffect(()=>{api.prescriptions(username).then(d=>setItems(Array.isArray(d)?d:(d.resep||d.data||[]))).catch(e=>setError(e.message))},[username]);
+  return <><div className="section-heading"><div><h3>Resep digital</h3><p className="muted">Daftar resep obat dan status penyerahannya.</p></div></div>{error?<div className="notice">{error}. Periksa apakah endpoint M3 tersedia di port 8003.</div>:items.length===0?<Empty icon={<Pill/>} title="Belum ada resep digital" desc="Resep dari dokter akan ditampilkan di halaman ini."/>:<div className="data-list">{items.map((x,i)=><div className="data-card" key={x.id||i}><div className="row-between"><b>{x.nama_obat}</b><span className="status">{x.status||'Menunggu'}</span></div><p>{x.dosis} · {x.frekuensi} · {x.durasi_hari} hari</p></div>)}</div>}</>;
+}
+function Empty({icon,title,desc}){return <div className="empty-panel">{icon}<h3>{title}</h3><p>{desc}</p></div>}
+export default App;
